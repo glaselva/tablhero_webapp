@@ -7,7 +7,7 @@
 <div class="container">
     <div class="auth-container">
         <div class="card">
-            <h2>Unisciti a TableHero</h2>
+            <h2>Unisciti a TablHero</h2>
             <p class="subtitle">Inizia la tua avventura nella community nerd di Gioia del Colle</p>
 
             <form method="POST" action="{{ url_for('auth.register') }}">
@@ -57,7 +57,7 @@
             <select id="ruolo" name="ruolo" required onchange="updatePrice()">
                 <option value="">-- Seleziona --</option>
                 <option value="sidekick">Sidekick (Gratuito)</option>
-                <option value="tablhero">TablHero (25€)</option>
+                <option value="tablhero">TablHero (20€)</option>
             </select>
             <div id="role-description" class="role-info"></div>
         </div>
@@ -138,7 +138,7 @@
                 class: ''
             },
             'tablhero': {
-                text: '⭐ <strong>TablHero</strong> - Abbonamento completo (25€). Accesso prioritario agli eventi e vantaggi esclusivi.',
+                text: '⭐ <strong>TablHero</strong> - Abbonamento completo (20€). Accesso prioritario agli eventi e vantaggi esclusivi.',
                 class: ''
             }
         };

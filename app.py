@@ -124,6 +124,11 @@ def create_app():
     @app.route('/contatti')
     def contatti():
         return render_template('contatti.html')
+
+    # Route TableGuild
+    @app.route('/tableguild')
+    def tableguild():
+        return render_template('tableguild.html')
     
     @app.route('/stripe/webhook', methods=['POST'])
     def stripe_webhook():
@@ -179,15 +184,18 @@ def create_app():
 
                 user = User.query.get(user_id)
                 if user:
-                    # Sostituisci la logica:
+                    # Sostituisci la logica: usa data scadenza esistente + 365gg
                     user.ha_pagato = True
-                    user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # SEMPRE da OGGI
+                    if user.data_scadenza:
+                        user.data_scadenza = user.data_scadenza + timedelta(days=365)  # DA SCADENZA ESISTENTE
+                    else:
+                        user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # Fallback se non c'è scadenza
                     user.payment_status = 'completed'
                     # Upgrade sidekick to tablhero upon membership renewal
                     if user.ruolo == 'sidekick':
                         user.ruolo = 'tablhero'
                     db.session.commit()
-                    print(f"✅ RENEW {user.nickname}: Membership da OGGI +365gg")
+                    print(f"✅ RENEW {user.nickname}: Membership da SCADENZA +365gg")
 
             # 🎫 MEMBERSHIP GENERICO (nuova O renew)
             elif metadata.get('tipo') == 'membership':
@@ -196,13 +204,18 @@ def create_app():
                 user = User.query.get(user_id)
                 if user:
                     user.ha_pagato = True
-                    user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # DA OGGI
+                    if user.data_scadenza and user.data_scadenza > datetime.utcnow():
+                        # Se è un rinnovo, usa scadenza esistente + 365gg
+                        user.data_scadenza = user.data_scadenza + timedelta(days=365)
+                    else:
+                        # Se è nuova membership, usa oggi + 365gg
+                        user.data_scadenza = datetime.utcnow() + timedelta(days=365)
                     user.payment_status = 'completed'
                     # Upgrade sidekick to tablhero upon membership purchase
                     if user.ruolo == 'sidekick':
                         user.ruolo = 'tablhero'
                     db.session.commit()
-                    print(f"✅ MEMBERSHIP {user.nickname}: Attivata da OGGI +365gg")
+                    print(f"✅ MEMBERSHIP {user.nickname}: Attivata da SCADENZA +365gg")
 
         return '', 200
 

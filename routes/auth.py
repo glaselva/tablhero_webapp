@@ -179,8 +179,8 @@ def checkout_renew():
     """Pagina di pagamento Stripe per rinnovo membership"""
     ruolo = request.args.get('ruolo', current_user.ruolo)
 
-    # Determina il prezzo rinnovo (sempre 25€)
-    amount = 2500  # 25€ in centesimi
+    # Determina il prezzo rinnovo (sempre 20€)
+    amount = 2000  # 20€ in centesimi
 
     try:
         # Crea sessione di checkout Stripe per rinnovo

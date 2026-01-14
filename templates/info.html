@@ -10,7 +10,7 @@
     <section class="card">
         <h2>Chi Siamo</h2>
         <p>
-            <strong>TableHero</strong> è un'associazione nerd nata a <strong>Gioia del Colle</strong>
+            <strong>TablHero</strong> è un'associazione nerd nata a <strong>Gioia del Colle</strong>
             dall'idea di tre appassionati founder: <strong>Domenico Longo</strong>,
             <strong>Alessandro Palmisano</strong> e <strong>Giuseppe La Selva</strong>.
         </p>
@@ -26,7 +26,7 @@
         <div class="card">
             <p>
                 Il sistema <strong style="color: var(--giallo-tablhero);">TablExp</strong> è il cuore
-                della progressione in TableHero. Ogni volta che partecipi a un evento, guadagni esperienza
+                della progressione in TablHero. Ogni volta che partecipi a un evento, guadagni esperienza
                 e sali di livello!
             </p>
 
@@ -93,7 +93,7 @@
                 <div class="featured-badge">⭐ POPOLARE</div>
                 <div class="role-header role-tablhero">
                     <h3>⭐ TablHero</h3>
-                    <div class="price">25€</div>
+                    <div class="price">20€</div>
                 </div>
                 <div class="role-body">
                     <p class="role-description">L'abbonamento completo per veri appassionati!</p>
@@ -105,7 +105,8 @@
                         <li>✓ Badge speciale</li>
                     </ul>
                     {% if not current_user.is_authenticated %}
-                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-full">Diventa TablHero</a>
+                    <a href="{{ url_for('auth.checkout_renew', ruolo='tablhero') }}"
+                        class="btn btn-primary btn-full">Diventa un Eroe</a>
                     {% endif %}
                 </div>
             </div>
@@ -121,7 +122,7 @@
                         <li>✓ Tutti i vantaggi TablHero</li>
                         <li>✓ Sconti aggiuntivi esclusivi</li>
                         <li>✓ Possibilità di diventare Master di giochi</li>
-                        <li>✓ Collaborazioni speciali con TableHero</li>
+                        <li>✓ Collaborazioni speciali con TablHero</li>
                         <li>✓ Accesso a eventi privati e workshop</li>
                         <li>✓ Badge TableGuild esclusivo</li>
                         <li>✓ Supporto per lo sviluppo di nuovi giochi</li>

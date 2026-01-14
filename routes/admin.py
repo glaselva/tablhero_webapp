@@ -39,7 +39,9 @@ def panel():
     sidekick_count = User.query.filter_by(ruolo='sidekick').count()
     tablhero_count = User.query.filter_by(ruolo='tablhero').count()
     veteran_count = User.query.filter_by(ruolo='veteran').count()
-    game_architect_count = User.query.filter_by(ruolo='game_architect').count()
+    master_count = User.query.filter_by(ruolo='master').count()
+    architect_count = User.query.filter_by(ruolo='architect').count()
+    coordinator_count = User.query.filter_by(ruolo='coordinator').count()
     
     # Ultimi utenti registrati
     ultimi_utenti = User.query.order_by(User.data_registrazione.desc()).limit(10).all()
@@ -58,7 +60,9 @@ def panel():
                          sidekick_count=sidekick_count,
                          tablhero_count=tablhero_count,
                          veteran_count=veteran_count,
-                         game_architect_count=game_architect_count,
+                         master_count=master_count,
+                         architect_count=architect_count,
+                         coordinator_count=coordinator_count,
                          ultimi_utenti=ultimi_utenti,
                          prossimi_eventi=prossimi_eventi)
 
@@ -119,7 +123,7 @@ def edit_utente(user_id):
         user.attivo = request.form.get('attivo') == 'on'
 
         # Auto-grant membership for paid roles
-        paid_roles = ['tablhero', 'veteran', 'game_architect']
+        paid_roles = ['tablhero', 'veteran']
         if new_ruolo in paid_roles and old_ruolo not in paid_roles:
             user.ha_pagato = True
             user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # 1 year membership
@@ -209,9 +213,10 @@ def gestione_eventi():
         page=page, per_page=20, error_out=False
     )
     
-    return render_template('admin/eventi.html', 
+    return render_template('admin/eventi.html',
                          eventi=eventi,
-                         tipo_filter=tipo_filter)
+                         tipo_filter=tipo_filter,
+                         now=datetime.utcnow())
 
 @admin_bp.route('/eventi/nuovo', methods=['GET', 'POST'])
 @login_required
@@ -283,7 +288,12 @@ def edit_evento(evento_id):
         
         max_part = request.form.get('max_partecipanti')
         evento.max_partecipanti = int(max_part) if max_part else None
-        
+
+        # Handle override for past events
+        if evento.data_evento and evento.data_evento < datetime.utcnow():
+            override_part = request.form.get('override_partecipanti')
+            evento.override_partecipanti = int(override_part) if override_part else None
+
         evento.exp_reward = int(request.form.get('exp_reward', evento.exp_reward))
         evento.immagine_url = request.form.get('immagine_url', evento.immagine_url)
         
@@ -295,7 +305,7 @@ def edit_evento(evento_id):
             db.session.rollback()
             flash(f'Errore durante l\'aggiornamento: {str(e)}', 'error')
     
-    return render_template('admin/edit_evento.html', evento=evento)
+    return render_template('admin/edit_evento.html', evento=evento, now=datetime.utcnow())
 
 @admin_bp.route('/eventi/<int:evento_id>/delete', methods=['POST'])
 @login_required
@@ -322,10 +332,53 @@ def partecipanti_evento(evento_id):
     """Visualizza partecipanti di un evento"""
     evento = Evento.query.get_or_404(evento_id)
     partecipazioni = Partecipazione.query.filter_by(evento_id=evento_id).all()
-    
+
     return render_template('admin/partecipanti_evento.html',
                          evento=evento,
                          partecipazioni=partecipazioni)
+
+@admin_bp.route('/eventi/<int:evento_id>/rimuovi-partecipante/<int:user_id>', methods=['POST'])
+@login_required
+@admin_required
+def rimuovi_partecipante(evento_id, user_id):
+    """Rimuovi un partecipante specifico da un evento"""
+    partecipazione = Partecipazione.query.filter_by(
+        evento_id=evento_id, user_id=user_id
+    ).first_or_404()
+
+    # Rimuovi TablExp guadagnati dall'evento
+    partecipazione.user.tabl_exp = max(0, partecipazione.user.tabl_exp - partecipazione.exp_guadagnata)
+    partecipazione.user.aggiorna_livello()
+
+    # Rimuovi partecipazione
+    db.session.delete(partecipazione)
+    db.session.commit()
+
+    flash(f'Partecipante {partecipazione.user.nickname} rimosso dall\'evento.', 'success')
+    return redirect(url_for('admin.edit_evento', evento_id=evento_id))
+
+@admin_bp.route('/eventi/<int:evento_id>/rimuovi-tutti-partecipanti', methods=['POST'])
+@login_required
+@admin_required
+def rimuovi_tutti_partecipanti(evento_id):
+    """Rimuovi tutti i partecipanti da un evento"""
+    evento = Evento.query.get_or_404(evento_id)
+    partecipazioni = Partecipazione.query.filter_by(evento_id=evento_id).all()
+
+    removed_count = 0
+    for partecipazione in partecipazioni:
+        # Rimuovi TablExp guadagnati dall'evento
+        partecipazione.user.tabl_exp = max(0, partecipazione.user.tabl_exp - partecipazione.exp_guadagnata)
+        partecipazione.user.aggiorna_livello()
+
+        # Rimuovi partecipazione
+        db.session.delete(partecipazione)
+        removed_count += 1
+
+    db.session.commit()
+
+    flash(f'Tutti i partecipanti ({removed_count}) sono stati rimossi dall\'evento.', 'success')
+    return redirect(url_for('admin.edit_evento', evento_id=evento_id))
 
 @admin_bp.route('/statistiche')
 @login_required
@@ -392,11 +445,11 @@ def stats():
     utenti_verificati = User.query.filter_by(attivo=True, email_verificata=True).count()
     utenti_non_verificati = total_users - utenti_verificati
 
-    # Conteggio per ruolo (solo attivi)
+    # Conteggio per ruolo (solo attivi), escludi game_architect
     ruoli_stats = db.session.query(
         User.ruolo,
         db.func.count(User.id)
-    ).filter(User.attivo==True).group_by(User.ruolo).all()
+    ).filter(User.attivo==True, User.ruolo != 'game_architect').group_by(User.ruolo).all()
 
     ruolo_counts = dict(ruoli_stats)
 

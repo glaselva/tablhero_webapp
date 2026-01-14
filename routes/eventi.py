@@ -21,7 +21,7 @@ def lista():
     if tipo_filtro and tipo_filtro in ['giochi_tavolo', 'giochi_ruolo']:
         query = query.filter_by(tipo=tipo_filtro)
     eventi = query.order_by(Evento.data_evento.asc()).all()
-    return render_template('eventi.html', eventi=eventi, tipo_filtro=tipo_filtro)
+    return render_template('eventi.html', eventi=eventi, tipo_filtro=tipo_filtro, now=datetime.utcnow())
 
 @eventi_bp.route('/passati')
 def eventi_passati():
@@ -60,11 +60,12 @@ def dettaglio(evento_id):
             sconto_pct = 100
     
     return render_template('evento_dettaglio.html',
-                          evento=evento, 
+                          evento=evento,
                           gia_iscritto=gia_iscritto,
                           user_is_premium=user_is_premium,
-                          prezzo_finale=prezzo_finale, 
-                          sconto_pct=sconto_pct)
+                          prezzo_finale=prezzo_finale,
+                          sconto_pct=sconto_pct,
+                          now=datetime.utcnow())
 
 @eventi_bp.route('/<int:evento_id>/iscrivi', methods=['POST'])
 @login_required

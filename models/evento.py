@@ -12,6 +12,7 @@ class Evento(db.Model):
     tipo = db.Column(db.Enum('giochi_tavolo', 'giochi_ruolo'), nullable=False)
     data_evento = db.Column(db.DateTime, nullable=False)
     max_partecipanti = db.Column(db.Integer)
+    override_partecipanti = db.Column(db.Integer)  # Manual override for past events
     exp_reward = db.Column(db.Integer, default=50)
     immagine_url = db.Column(db.String(255))
     

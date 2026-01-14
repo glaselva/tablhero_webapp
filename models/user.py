@@ -23,7 +23,7 @@ class User(UserMixin, db.Model):
     payment_status = db.Column(db.Enum('pending', 'completed', 'failed'), default='pending')
     
     # Ruoli
-    ruolo = db.Column(db.Enum('sidekick', 'tablhero', 'veteran', 'game_architect', 'founder'), 
+    ruolo = db.Column(db.Enum('sidekick', 'tablhero', 'veteran', 'master', 'architect', 'coordinator', 'founder'),
                       default='sidekick', nullable=False)
     
     # Sistema TablExp

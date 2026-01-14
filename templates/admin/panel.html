@@ -28,22 +28,31 @@
     <section>
         <h2>Distribuzione Ruoli</h2>
         <div class="role-stats">
-            <div class="role-stat-item">
+            <a href="{{ url_for('admin.gestione_utenti', ruolo='sidekick') }}" class="role-stat-item clickable">
                 <span class="role-name">👤 Sidekick</span>
                 <span class="role-count">{{ sidekick_count }}</span>
-            </div>
-            <div class="role-stat-item">
+            </a>
+            <a href="{{ url_for('admin.gestione_utenti', ruolo='tablhero') }}" class="role-stat-item clickable">
                 <span class="role-name">⭐ TablHero</span>
                 <span class="role-count">{{ tablhero_count }}</span>
-            </div>
-            <div class="role-stat-item">
+            </a>
+            <a href="{{ url_for('admin.gestione_utenti', ruolo='veteran') }}" class="role-stat-item clickable">
                 <span class="role-name">🎖️ Veteran</span>
                 <span class="role-count">{{ veteran_count }}</span>
-            </div>
-            <div class="role-stat-item">
-                <span class="role-name">🎲 Game Architect</span>
-                <span class="role-count">{{ game_architect_count }}</span>
-            </div>
+            </a>
+            <a href="{{ url_for('admin.gestione_utenti', ruolo='master') }}" class="role-stat-item clickable">
+                <span class="role-name">🧠 Master</span>
+                <span class="role-count">{{ master_count }}</span>
+            </a>
+            <a href="{{ url_for('admin.gestione_utenti', ruolo='architect') }}" class="role-stat-item clickable">
+                <span class="role-name">🏗️ Architect</span>
+                <span class="role-count">{{ architect_count }}</span>
+            </a>
+            <a href="{{ url_for('admin.gestione_utenti', ruolo='coordinator') }}" class="role-stat-item clickable">
+                <span class="role-name">📋 Coordinator</span>
+                <span class="role-count">{{ coordinator_count }}</span>
+            </a>
+
         </div>
     </section>
 
@@ -168,7 +177,7 @@
 
     .role-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        grid-template-columns: repeat(3, 1fr);
         gap: 1rem;
         margin: 1rem 0;
     }
@@ -181,6 +190,19 @@
         justify-content: space-between;
         align-items: center;
         border-left: 4px solid var(--rosso-rubino);
+        transition: all 0.3s ease;
+    }
+
+    .role-stat-item.clickable {
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .role-stat-item.clickable:hover {
+        transform: translateY(-2px);
+        border-color: var(--giallo-tablhero);
+        box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+        cursor: pointer;
     }
 
     .role-name {
@@ -239,6 +261,18 @@
     .badge-game_architect {
         background: var(--giallo-tablhero);
         color: var(--nero-bg);
+    }
+
+    .badge-master {
+        background: #8A2BE2;
+    }
+
+    .badge-architect {
+        background: #FF6347;
+    }
+
+    .badge-coordinator {
+        background: #20B2AA;
     }
 
     .btn-small {

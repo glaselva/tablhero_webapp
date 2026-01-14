@@ -25,8 +25,7 @@
             <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-large">La Tua Dashboard</a>
             {% else %}
             <a href="{{ url_for('auth.checkout_renew', ruolo=current_user.ruolo) }}"
-                class="btn btn-primary btn-large">Rinnova
-                Membership</a>
+                class="btn btn-primary btn-large">Diventa un Eroe €20/anno</a>
             <a href="{{ url_for('info') }}" class="btn btn-secondary btn-large">Scopri di Più</a>
             {% endif %}
         </div>
@@ -35,7 +34,7 @@
 
 <div class="container">
     <section class="features-section">
-        <h2>Perché TableHero?</h2>
+        <h2>Perché TablHero?</h2>
         <div class="features-grid">
             <div class="feature-card">
                 <div class="feature-icon">🎲</div>
@@ -59,6 +58,8 @@
             </div>
         </div>
     </section>
+
+
 
     {% if current_user.is_authenticated and current_user.ha_pagato %}
     <section class="upcoming-events-section">
@@ -99,13 +100,13 @@
             {% elif current_user.is_authenticated %}
             <p>La tua membership è scaduta. Rinnova per continuare a partecipare!</p>
             <a href="{{ url_for('auth.checkout_renew', ruolo=current_user.ruolo) }}" class="btn btn-primary btn-large">
-                Rinnova Membership €25/anno
+                Diventa un Eroe €20/anno
             </a>
             <p style="font-size: 0.9rem; color: var(--grigio-chiaro); margin-top: 1rem;">
                 💎 Sconti esclusivi eventi + TablExp bonus
             </p>
             {% else %}
-            <p>Scegli il ruolo che fa per te e unisciti alla community TableHero oggi stesso!</p>
+            <p>Scegli il ruolo che fa per te e unisciti alla community TablHero oggi stesso!</p>
             <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Registrati Ora</a>
             {% endif %}
         </div>

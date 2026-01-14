@@ -128,7 +128,7 @@ def renew_membership():
             'price_data': {
                 'currency': 'eur',
                 'product_data': {'name': 'Membership TableHero Annuale'},
-                'unit_amount': 2500,  # 25€
+                'unit_amount': 2000,  # 20€
             },
             'quantity': 1,
         }],

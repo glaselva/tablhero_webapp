@@ -15,7 +15,7 @@ class Config:
     STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
     
     # Prezzi in centesimi (Euro)
-    PRICE_TABLHERO = 2500  # 25€
+    PRICE_TABLHERO = 2000  # 20€
     PRICE_VETERAN = 0  # Assegnato manualmente - non acquistabile
     PRICE_GAME_ARCHITECT = 3000  # 30€
     PRICE_FOUNDER = 0  # Non acquistabile
