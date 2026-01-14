@@ -64,19 +64,53 @@ def miei_eventi():
 def disiscriviti():
     if current_user.ruolo == 'founder' or current_user.is_admin:
         flash('Founder/Admin non possono disiscriversi.', 'warning')
-        return redirect(url_for('dashboard.profilo'))
+        return redirect(url_for('dashboard.index'))
+
+    # Check for upcoming events
+    from datetime import datetime
+    upcoming_participations = Partecipazione.query.join(Evento).filter(
+        Partecipazione.user_id == current_user.id,
+        Evento.data_evento > datetime.utcnow()
+    ).all()
+
+    if upcoming_participations:
+        flash('Non puoi cancellare la membership se sei iscritto a eventi futuri. Annulla prima le tue iscrizioni agli eventi.', 'warning')
+        return redirect(url_for('dashboard.index'))
 
     # Reset membership
     current_user.ha_pagato = False
     current_user.data_scadenza = None
     current_user.payment_status = 'pending'
 
-    # Rimuovi tutte partecipazioni
+    # Demote back to sidekick role
+    if current_user.ruolo == 'tablhero':
+        current_user.ruolo = 'sidekick'
+
+    # Rimuovi tutte partecipazioni (solo eventi passati)
     Partecipazione.query.filter_by(user_id=current_user.id).delete()
     db.session.commit()
 
-    flash('Disiscritto con successo! Puoi riabbonarti da Profilo.', 'success')
-    return redirect(url_for('dashboard.profilo'))
+    flash('Disiscritto con successo! Puoi riabbonarti dalla Dashboard.', 'success')
+    return redirect(url_for('dashboard.index'))
+
+@dashboard_bp.route('/cancella-account', methods=['POST'])
+@login_required
+def cancella_account():
+    if current_user.ruolo == 'founder' or current_user.is_admin:
+        flash('Founder/Admin non possono cancellare l\'account.', 'warning')
+        return redirect(url_for('dashboard.index'))
+
+    if current_user.ha_pagato:
+        flash('Devi prima disiscriverti dalla membership prima di poter cancellare l\'account.', 'warning')
+        return redirect(url_for('dashboard.index'))
+
+    # Delete all user data
+    Partecipazione.query.filter_by(user_id=current_user.id).delete()
+    db.session.delete(current_user)
+    db.session.commit()
+
+    flash('Account cancellato con successo.', 'success')
+    return redirect(url_for('auth.login'))
 
 @dashboard_bp.route('/membership/renew', methods=['POST'])
 @login_required
@@ -85,23 +119,23 @@ def renew_membership():
         flash('Founder/Admin non necessitano renew.', 'info')
         return redirect(url_for('dashboard.index'))
 
-    if current_user.data_scadenza:
-        giorni_restanti = (current_user.data_scadenza - datetime.utcnow()).days
-    else:
-        giorni_restanti = 999  # Se mai usata
-
-    if giorni_restanti > 30:
-        flash(f'Renew possibile solo ultimi 30gg (mancano {giorni_restanti}gg).', 'warning')
-        return redirect(url_for('dashboard.index'))
-
-    # TODO: Integra Stripe checkout qui
-    current_user.ha_pagato = True
-    if current_user.data_scadenza:
-        current_user.data_scadenza += timedelta(days=365)
-    else:
-        current_user.data_scadenza = datetime.utcnow() + timedelta(days=365)
-    current_user.payment_status = 'completed'
-    db.session.commit()
-
-    flash('✅ Membership rinnovata +365gg!', 'success')
-    return redirect(url_for('dashboard.index'))
+    # ✅ SEMPRE accessibile (nuova O renew)
+    import stripe
+    stripe.api_key = Config.STRIPE_SECRET_KEY
+    session = stripe.checkout.Session.create(
+        payment_method_types=['card'],
+        line_items=[{
+            'price_data': {
+                'currency': 'eur',
+                'product_data': {'name': 'Membership TableHero Annuale'},
+                'unit_amount': 2500,  # 25€
+            },
+            'quantity': 1,
+        }],
+        mode='payment',
+        success_url=url_for('dashboard.index', _external=True) + '?renewed=1',
+        cancel_url=url_for('dashboard.index', _external=True),
+        customer_email=current_user.email,
+        metadata={'userid': str(current_user.id), 'tipo': 'membership'}
+    )
+    return redirect(session.url, code=303)

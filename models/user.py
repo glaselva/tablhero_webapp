@@ -42,7 +42,7 @@ class User(UserMixin, db.Model):
     def puo_iscriversi_eventi(self):
         """Verifica se l'utente può iscriversi agli eventi (membership valida)"""
         # Founder e admin sempre accesso
-        if self.ruolo in ['founder', 'game_architect'] or self.is_admin:
+        if self.ruolo in ['founder'] or self.is_admin:
             return True
         
         if not self.ha_pagato:

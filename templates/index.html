@@ -20,9 +20,14 @@
             {% if not current_user.is_authenticated %}
             <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Unisciti a Noi</a>
             <a href="{{ url_for('info') }}" class="btn btn-secondary btn-large">Scopri di Più</a>
-            {% else %}
+            {% elif current_user.ha_pagato %}
             <a href="{{ url_for('eventi.lista') }}" class="btn btn-primary btn-large">Esplora Eventi</a>
             <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-large">La Tua Dashboard</a>
+            {% else %}
+            <a href="{{ url_for('auth.checkout_renew', ruolo=current_user.ruolo) }}"
+                class="btn btn-primary btn-large">Rinnova
+                Membership</a>
+            <a href="{{ url_for('info') }}" class="btn btn-secondary btn-large">Scopri di Più</a>
             {% endif %}
         </div>
     </div>
@@ -55,9 +60,10 @@
         </div>
     </section>
 
-    {% if current_user.is_authenticated and current_user.ha_pagato and prossimi_eventi %}
+    {% if current_user.is_authenticated and current_user.ha_pagato %}
     <section class="upcoming-events-section">
         <h2>🎲 Prossimi Eventi</h2>
+        {% if prossimi_eventi %}
         <div class="events-grid">
             {% for evento in prossimi_eventi %}
             <div class="event-card">
@@ -79,13 +85,29 @@
         <div style="text-align: center; margin-top: 2rem;">
             <a href="{{ url_for('eventi.lista') }}" class="btn btn-primary btn-large">Vedi Tutti gli Eventi</a>
         </div>
+        {% else %}
+        <p>Nessun evento disponibile al momento.</p>
+        {% endif %}
     </section>
     {% else %}
     <section class="cta-section">
         <div class="card">
             <h2>Inizia la Tua Avventura</h2>
+            {% if current_user.ha_pagato %}
+            <p>La tua membership è attiva! Scopri gli eventi.</p>
+            <a href="{{ url_for('eventi.lista') }}" class="btn btn-primary btn-large">Esplora Eventi</a>
+            {% elif current_user.is_authenticated %}
+            <p>La tua membership è scaduta. Rinnova per continuare a partecipare!</p>
+            <a href="{{ url_for('auth.checkout_renew', ruolo=current_user.ruolo) }}" class="btn btn-primary btn-large">
+                Rinnova Membership €25/anno
+            </a>
+            <p style="font-size: 0.9rem; color: var(--grigio-chiaro); margin-top: 1rem;">
+                💎 Sconti esclusivi eventi + TablExp bonus
+            </p>
+            {% else %}
             <p>Scegli il ruolo che fa per te e unisciti alla community TableHero oggi stesso!</p>
             <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Registrati Ora</a>
+            {% endif %}
         </div>
     </section>
     {% endif %}

@@ -1,12 +1,13 @@
 # routes/auth.py
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
-from flask_login import login_user, logout_user, login_required
+from flask_login import login_user, logout_user, login_required, current_user
 from flask_mail import Mail
 from models import db
 from models.user import User
 from config import Config
 from utils.validators import PasswordValidator, EmailValidator, NicknameValidator, NameValidator
 from utils.email import genera_token_verifica, send_email_verifica
+from datetime import datetime, timedelta
 import stripe
 
 auth_bp = Blueprint('auth', __name__)
@@ -91,7 +92,7 @@ def register():
         new_user.set_password(password)
 
         # Se il ruolo richiede pagamento
-        if ruolo in ['tablhero', 'game_architect']:
+        if ruolo in ['tablhero']:
             # Salva temporaneamente l'utente nella sessione
             session['pending_user'] = {
                 'nickname': nickname,
@@ -128,19 +129,26 @@ def register():
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        nickname = request.form.get('nickname', '').strip()
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         remember = request.form.get('remember', False)
 
         # Validazione base
-        if not email or not password:
-            flash('Email e password sono obbligatorie!', 'error')
+        if not nickname or not email or not password:
+            flash('Nickname, email e password sono obbligatori!', 'error')
             return redirect(url_for('auth.login'))
 
-        user = User.query.filter_by(email=email).first()
+        # Trova utente per nickname
+        user = User.query.filter_by(nickname=nickname).first()
+
+        # Verifica che l'email corrisponda
+        if user and user.email != email:
+            flash('Nickname ed email non corrispondono!', 'error')
+            return redirect(url_for('auth.login'))
 
         # Debug logging
-        print(f"Login attempt: email={email}, user_found={user is not None}")
+        print(f"Login attempt: nickname={nickname}, email={email}, user_found={user is not None}")
         if user:
             print(f"User: {user.nickname}, attivo={user.attivo}, password_check={user.check_password(password)}")
 
@@ -161,20 +169,62 @@ def login():
             next_page = request.args.get('next')
             return redirect(next_page or url_for('dashboard.index'))
         else:
-            flash('Email o password non corretti!', 'error')
+            flash('Credenziali non corrette!', 'error')
 
     return render_template('login.html')
 
+@auth_bp.route('/checkout/renew')
+@login_required
+def checkout_renew():
+    """Pagina di pagamento Stripe per rinnovo membership"""
+    ruolo = request.args.get('ruolo', current_user.ruolo)
+
+    # Determina il prezzo rinnovo (sempre 25€)
+    amount = 2500  # 25€ in centesimi
+
+    try:
+        # Crea sessione di checkout Stripe per rinnovo
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'eur',
+                    'product_data': {
+                        'name': f'Rinnovo Annuale TableHero - {ruolo.replace("_", " ").title()}',
+                        'description': f'Rinnovo membership annuale',
+                    },
+                    'unit_amount': amount,
+                },
+                'quantity': 1,
+            }],
+            mode='payment',
+            success_url=url_for('auth.renew_success', _external=True),
+            cancel_url=url_for('dashboard.index', _external=True),
+            customer_email=current_user.email,
+            metadata={
+                'userid': str(current_user.id),
+                'tipo': 'renew'
+            }
+        )
+
+        return render_template('checkout.html',
+                             session_id=checkout_session.id,
+                             public_key=Config.STRIPE_PUBLIC_KEY)
+
+    except Exception as e:
+        flash(f'Errore durante la creazione della sessione di pagamento: {str(e)}', 'error')
+        return redirect(url_for('dashboard.index'))
+
 @auth_bp.route('/checkout')
 def checkout():
-    """Pagina di pagamento Stripe"""
+    """Pagina di pagamento Stripe per registrazione"""
     if 'pending_user' not in session:
         flash('Sessione scaduta, riprova la registrazione.', 'error')
         return redirect(url_for('auth.register'))
-    
+
     user_data = session['pending_user']
     ruolo = user_data['ruolo']
-    
+
     # Determina il prezzo
     amount = Config.PRICE_TABLHERO if ruolo == 'tablhero' else Config.PRICE_GAME_ARCHITECT
     
@@ -197,6 +247,10 @@ def checkout():
             success_url=url_for('auth.payment_success', _external=True),
             cancel_url=url_for('auth.payment_cancel', _external=True),
             customer_email=user_data['email'],
+            metadata={
+                'userid': 'pending_registration',
+                'tipo': 'registrazione'
+            }
         )
         
         return render_template('checkout.html', 
@@ -229,6 +283,11 @@ def payment_success():
     )
     new_user.set_password(user_data['password'])
 
+    # Se hanno pagato per tablhero, attiva membership
+    if user_data['ruolo'] == 'tablhero':
+        new_user.ha_pagato = True
+        new_user.data_scadenza = datetime.utcnow() + timedelta(days=365)
+
     db.session.add(new_user)
     db.session.commit()
 
@@ -248,6 +307,19 @@ def payment_cancel():
     """Callback se pagamento viene cancellato"""
     flash('Pagamento cancellato. Puoi riprovare quando vuoi.', 'warning')
     return redirect(url_for('auth.register'))
+
+@auth_bp.route('/renew/success')
+@login_required
+def renew_success():
+    """Callback dopo rinnovo membership completato"""
+    # Sostituisci la logica:
+    current_user.ha_pagato = True
+    current_user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # SEMPRE da OGGI
+    current_user.payment_status = 'completed'
+    db.session.commit()
+
+    flash('✅ Membership rinnovata con successo! +365gg di accesso.', 'success')
+    return redirect(url_for('dashboard.index'))
 
 
 

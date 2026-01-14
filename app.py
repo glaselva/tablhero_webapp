@@ -22,6 +22,9 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
 
+    # Session timeout aumentato per Stripe (24h invece di 30min)
+    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
+
     app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER')
     app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
     app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS') == 'True'
@@ -146,21 +149,60 @@ def create_app():
         # 🔄 LOGICA ORIGINALE (solo se debug OK)
         if event_data.get('type') == 'checkout.session.completed':
             session = event_data['data']['object']
-            if 'evento_id' in session.get('metadata', {}):
-                user_id = int(session['metadata']['user_id'])
-                evento_id = int(session['metadata']['evento_id'])
+            metadata = session.get('metadata', {})
+
+            # 🎫 PAGAMENTO EVENTO
+            if 'eventoid' in metadata:
+                user_id = int(metadata['userid'])
+                evento_id = int(metadata['eventoid'])
 
                 user = User.query.get(user_id)
                 evento = Evento.query.get(evento_id)
 
                 if user and evento:
+                    # Check if event is in the past
+                    if evento.data_evento and evento.data_evento <= datetime.utcnow():
+                        print(f"❌ PAGAMENTO RIFIUTATO: Evento passato {evento.titolo}")
+                        return '', 400
+
                     existing = Partecipazione.query.filter_by(user_id=user_id, evento_id=evento_id).first()
                     if not existing:
                         partecipaz = Partecipazione(user_id=user_id, evento_id=evento_id, exp_guadagnata=evento.exp_reward)
                         user.aggiungi_exp(evento.exp_reward)
                         db.session.add(partecipaz)
                         db.session.commit()
-                        print(f"✅ AUTO-ISCRITTO: {user.nickname}")
+                        print(f"✅ AUTO-ISCRITTO EVENTO: {user.nickname}")
+
+            # 🔄 RINNOVO MEMBERSHIP
+            elif metadata.get('tipo') == 'renew':
+                user_id = int(metadata['userid'])
+
+                user = User.query.get(user_id)
+                if user:
+                    # Sostituisci la logica:
+                    user.ha_pagato = True
+                    user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # SEMPRE da OGGI
+                    user.payment_status = 'completed'
+                    # Upgrade sidekick to tablhero upon membership renewal
+                    if user.ruolo == 'sidekick':
+                        user.ruolo = 'tablhero'
+                    db.session.commit()
+                    print(f"✅ RENEW {user.nickname}: Membership da OGGI +365gg")
+
+            # 🎫 MEMBERSHIP GENERICO (nuova O renew)
+            elif metadata.get('tipo') == 'membership':
+                user_id = int(metadata['userid'])
+
+                user = User.query.get(user_id)
+                if user:
+                    user.ha_pagato = True
+                    user.data_scadenza = datetime.utcnow() + timedelta(days=365)  # DA OGGI
+                    user.payment_status = 'completed'
+                    # Upgrade sidekick to tablhero upon membership purchase
+                    if user.ruolo == 'sidekick':
+                        user.ruolo = 'tablhero'
+                    db.session.commit()
+                    print(f"✅ MEMBERSHIP {user.nickname}: Attivata da OGGI +365gg")
 
         return '', 200
 

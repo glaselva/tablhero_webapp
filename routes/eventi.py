@@ -49,7 +49,7 @@ def dettaglio(evento_id):
         ).first() is not None
         
         # ✅ PREMIUM ROLES: GRATIS SEMPRE
-        premium_roles = ['tablhero', 'game_architect', 'founder']
+        premium_roles = ['tablhero', 'founder']
         user_is_premium = current_user.ruolo in premium_roles
         
         # Prezzo SOLO per SIDEKICK
@@ -72,8 +72,13 @@ def iscriviti(evento_id):
     """✅ ISCRIZIONE GRATIS PER PREMIUM ROLES"""
     evento = Evento.query.get_or_404(evento_id)
 
-    # PREMIUM ROLES: tablhero, game_architect, founder
-    premium_roles = ['tablhero', 'game_architect', 'founder']
+    # Check if event is in the past
+    if evento.data_evento and evento.data_evento <= datetime.utcnow():
+        flash('❌ Non puoi iscriverti a eventi passati!', 'error')
+        return redirect(url_for('eventi.dettaglio', evento_id=evento_id))
+
+    # PREMIUM ROLES: tablhero, founder
+    premium_roles = ['tablhero', 'founder']
     if current_user.ruolo not in premium_roles:
         flash('❌ Solo ruoli premium possono partecipare GRATIS!', 'error')
         return redirect(url_for('eventi.dettaglio', evento_id=evento_id))
@@ -120,6 +125,11 @@ def paga_evento(evento_id):
     """💳 PAGAMENTO PER CHI VUOLE PAGARE (TablHero, Game Architect, Veteran)"""
     evento = Evento.query.get_or_404(evento_id)
 
+    # Check if event is in the past
+    if evento.data_evento and evento.data_evento <= datetime.utcnow():
+        flash('❌ Non puoi iscriverti a eventi passati!', 'error')
+        return redirect(url_for('eventi.dettaglio', evento_id=evento_id))
+
     # CONSENTI PAGAMENTO A CHI VUOLE (incluso premium che vuole supportare)
     allowed_roles = ['tablhero', 'game_architect', 'veteran']
     if current_user.ruolo not in allowed_roles:
@@ -159,9 +169,9 @@ def paga_evento(evento_id):
             cancel_url=url_for('eventi.dettaglio', evento_id=evento_id, _external=True),
             customer_email=current_user.email,
             metadata={
-                'user_id': str(current_user.id),
-                'evento_id': str(evento_id),
-                'exp_reward': str(evento.exp_reward)
+                'userid': str(current_user.id),
+                'eventoid': str(evento_id),
+                'tipo': 'evento'
             }
         )
         return redirect(session.url, code=303)
