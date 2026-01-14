@@ -1,0 +1,129 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TablHero{% endblock %} - Associazione Nerd</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo-container">
+                <div class="logo-placeholder">🎲</div>
+                <h1 class="logo-text">TablHero</h1>
+            </div>
+            <button class="burger-menu" id="burgerMenu" aria-label="Menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <nav id="mainNav">
+                <ul>
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+
+                    <!-- DROPDOWN EVENTI -->
+                    <li class="nav-dropdown">
+                        <a href="{{ url_for('eventi.lista') }}">Eventi ▾</a>
+                        <ul class="nav-dropdown-menu">
+                            <li>
+                                <a href="{{ url_for('eventi.lista') }}">
+                                    🟢 In corso
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ url_for('eventi.eventi_passati') }}">
+                                    📜 Passati
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li><a href="{{ url_for('leaderboard.index') }}">🏆 Leaderboard</a></li>
+                    <li><a href="{{ url_for('info') }}">Info & Ruoli</a></li>
+                    <li><a href="{{ url_for('contatti') }}">Contatti</a></li>
+
+                    {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
+                    {% if current_user.is_admin %}
+                    <!-- 👑 ADMIN MENU 👑 -->
+                    <li class="nav-dropdown">
+                        <a href="{{ url_for('admin.panel') }}">Admin ▾</a>
+                        <ul class="nav-dropdown-menu">
+                            <li><a href="{{ url_for('admin.gestione_utenti') }}">👥 Utenti</a></li>
+                            <li><a href="{{ url_for('admin.gestione_eventi') }}">📅 Eventi</a></li>
+                            <li><a href="{{ url_for('admin.statistiche') }}">📊 Stats</a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+                    <li><a href="{{ url_for('auth.logout') }}">Logout ({{ current_user.nickname }})</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Login</a></li>
+                    <li><a href="{{ url_for('auth.register') }}" class="btn btn-primary">Registrati</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            {{ message }}
+            <button class="alert-close" onclick="this.parentElement.style.display='none'">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 TablHero - Gioia del Colle | Founded by Domenico Longo, Alessandro Palmisano & Giuseppe La
+                Selva</p>
+            <div class="social-links">
+                <a href="https://instagram.com/tablehero" target="_blank">📷 Instagram</a>
+                <a href="https://wa.me/..." target="_blank">💬 WhatsApp</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript per burger menu -->
+    <script>
+        const burgerMenu = document.getElementById('burgerMenu');
+        const mainNav = document.getElementById('mainNav');
+
+        burgerMenu.addEventListener('click', () => {
+            burgerMenu.classList.toggle('active');
+            mainNav.classList.toggle('active');
+            document.body.classList.toggle('menu-open');
+        });
+
+        // Chiudi menu quando clicchi su un link
+        const navLinks = mainNav.querySelectorAll('a');
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                burgerMenu.classList.remove('active');
+                mainNav.classList.remove('active');
+                document.body.classList.remove('menu-open');
+            });
+        });
+    </script>
+
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

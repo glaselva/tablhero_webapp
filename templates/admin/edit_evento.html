@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Modifica Evento{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Modifica Evento</h1>
+    
+    <div class="card">
+        <form method="POST">
+            <div class="form-group">
+                <label for="titolo">Titolo *</label>
+                <input type="text" id="titolo" name="titolo" 
+                       value="{{ evento.titolo }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="descrizione">Descrizione</label>
+                <textarea id="descrizione" name="descrizione" 
+                          rows="5">{{ evento.descrizione }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="tipo">Tipo Evento *</label>
+                <select id="tipo" name="tipo" required>
+                    <option value="giochi_tavolo" {% if evento.tipo == 'giochi_tavolo' %}selected{% endif %}>
+                        Giochi da Tavolo
+                    </option>
+                    <option value="giochi_ruolo" {% if evento.tipo == 'giochi_ruolo' %}selected{% endif %}>
+                        Giochi di Ruolo
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="data_evento">Data e Ora *</label>
+                <input type="datetime-local" id="data_evento" name="data_evento"
+                       value="{{ evento.data_evento.strftime('%Y-%m-%dT%H:%M') if evento.data_evento else '' }}"
+                       step="900" required>
+            </div>
+
+            <div class="form-group">
+                <label for="max_partecipanti">Massimo Partecipanti</label>
+                <input type="number" id="max_partecipanti" name="max_partecipanti" 
+                       value="{{ evento.max_partecipanti or '' }}" min="1">
+                <small>Lascia vuoto per illimitati</small>
+            </div>
+
+            <div class="form-group">
+                <label for="exp_reward">TablExp Ricompensa</label>
+                <input type="number" id="exp_reward" name="exp_reward" 
+                       value="{{ evento.exp_reward }}" min="0" required>
+            </div>
+
+            <div class="form-group">
+                <label for="immagine_url">URL Immagine</label>
+                <input type="url" id="immagine_url" name="immagine_url" 
+                       value="{{ evento.immagine_url or '' }}" 
+                       placeholder="https://esempio.com/immagine.jpg">
+                <small>Usa immagini con rapporto 16:9 per risultati migliori</small>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+                <a href="{{ url_for('admin.gestione_eventi') }}" class="btn btn-secondary">Annulla</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
